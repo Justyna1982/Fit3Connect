@@ -6,6 +6,8 @@ import CoreBluetooth
 final class BluetoothManager: NSObject, ObservableObject {
     @Published private(set) var status = "Przygotowanie Bluetooth…"
     @Published private(set) var devices: [CBPeripheral] = []
+    @Published private(set) var deviceRSSI: [UUID: Int] = [:]
+    @Published private(set) var advertisedNames: [UUID: String] = [:]
     @Published private(set) var discoveredServices: [String] = []
     @Published private(set) var discoveredCharacteristics: [String] = []
     @Published private(set) var characteristicValues: [String: String] = [:]
@@ -25,6 +27,8 @@ final class BluetoothManager: NSObject, ObservableObject {
             return
         }
         devices.removeAll()
+        deviceRSSI.removeAll()
+        advertisedNames.removeAll()
         discoveredServices.removeAll()
         discoveredCharacteristics.removeAll()
         characteristicValues.removeAll()
@@ -98,7 +102,12 @@ extension BluetoothManager: CBCentralManagerDelegate {
                                     advertisementData: [String: Any],
                                     rssi RSSI: NSNumber) {
         Task { @MainActor in
-            if !self.devices.contains(where: { $0.identifier == peripheral.identifier }) {
+            let id = peripheral.identifier
+            self.deviceRSSI[id] = RSSI.intValue
+            if let localName = advertisementData[CBAdvertisementDataLocalNameKey] as? String {
+                self.advertisedNames[id] = localName
+            }
+            if !self.devices.contains(where: { $0.identifier == id }) {
                 self.devices.append(peripheral)
             }
         }
