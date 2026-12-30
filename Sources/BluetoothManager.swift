@@ -215,6 +215,9 @@ extension BluetoothManager: CBPeripheralDelegate {
                 self.characteristicValues[key] = "Błąd odczytu: \(error.localizedDescription)"
             } else if let data = characteristic.value {
                 self.characteristicValues[key] = self.hex(data)
+                if characteristic.uuid == CBUUID(string: "2A19"), let level = data.first {
+                    self.batteryLevel = min(100, Int(level))
+                }
             } else {
                 self.characteristicValues[key] = "Brak danych"
             }
