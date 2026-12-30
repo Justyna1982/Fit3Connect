@@ -219,7 +219,7 @@ extension BluetoothManager: CBPeripheralDelegate {
                                 didUpdateValueFor characteristic: CBCharacteristic,
                                 error: Error?) {
         Task { @MainActor in
-            let key = characteristic.uuid.uuidString
+            let key = self.characteristicKey(characteristic)
             if let error {
                 self.characteristicValues[key] = "Błąd odczytu: \(error.localizedDescription)"
             } else if let data = characteristic.value {
