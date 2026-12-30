@@ -1,0 +1,20 @@
+name: Fit3Connect
+options:
+  bundleIdPrefix: pl.fit3connect
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  Fit3Connect:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: pl.fit3connect.app
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "Bluetooth jest używany do wyszukiwania i łączenia z opaską."
