@@ -5,82 +5,131 @@ struct ContentView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 20) {
-                Image(systemName: "watch")
-                    .font(.system(size: 48))
-                    .foregroundStyle(.tint)
+            ScrollView {
+                VStack(spacing: 18) {
+                    Image(systemName: "watch")
+                        .font(.system(size: 46))
+                        .foregroundStyle(.tint)
 
-                Text("Fit3 Connect")
-                    .font(.largeTitle.bold())
+                    Text("Fit3 Connect")
+                        .font(.largeTitle.bold())
 
-                Text(bluetooth.status)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(.secondary)
-
-                Button {
-                    bluetooth.startScan()
-                } label: {
-                    Label("Szukaj opaski", systemImage: "magnifyingglass")
+                    Text(bluetooth.status)
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
 
-                Button("Zatrzymaj wyszukiwanie") {
-                    bluetooth.stopScan()
-                }
-                .buttonStyle(.bordered)
-
-                if bluetooth.devices.isEmpty {
-                    VStack(spacing: 10) {
-                        Image(systemName: "antenna.radiowaves.left.and.right")
-                            .font(.title)
-                            .foregroundStyle(.secondary)
-                        Text("Brak wykrytych urządzeń")
-                            .font(.headline)
-                        Text("Włącz Bluetooth i zbliż opaskę do iPhone’a.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                } else {
-                    List(bluetooth.devices, id: \.identifier) { device in
+                    HStack(spacing: 10) {
                         Button {
-                            bluetooth.connect(to: device)
+                            bluetooth.startScan()
                         } label: {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(device.name ?? "Nieznane urządzenie")
-                                    .foregroundStyle(.primary)
-                                Text(device.identifier.uuidString)
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
+                            Label("Szukaj opaski", systemImage: "magnifyingglass")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+
+                        Button {
+                            bluetooth.stopScan()
+                        } label: {
+                            Image(systemName: "stop.fill")
+                                .frame(minWidth: 42)
+                        }
+                        .buttonStyle(.bordered)
+                        .accessibilityLabel("Zatrzymaj wyszukiwanie")
+                    }
+
+                    if bluetooth.connectedDeviceName != nil {
+                        Button(role: .destructive) {
+                            bluetooth.disconnect()
+                        } label: {
+                            Label("Rozłącz opaskę", systemImage: "xmark.circle")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                    }
+
+                    GroupBox("Urządzenia w pobliżu") {
+                        if bluetooth.devices.isEmpty {
+                            Text("Brak wykrytych urządzeń. Włącz Bluetooth i zbliż opaskę do iPhone’a.")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.vertical, 6)
+                        } else {
+                            ForEach(bluetooth.devices, id: \.identifier) { device in
+                                Button {
+                                    bluetooth.connect(to: device)
+                                } label: {
+                                    HStack {
+                                        VStack(alignment: .leading, spacing: 3) {
+                                            Text(device.name ?? "Nieznane urządzenie")
+                                                .foregroundStyle(.primary)
+                                            Text(device.identifier.uuidString)
+                                                .font(.caption2)
+                                                .foregroundStyle(.secondary)
+                                        }
+                                        Spacer()
+                                        Image(systemName: "link")
+                                    }
+                                    .padding(.vertical, 5)
+                                }
+                                .buttonStyle(.plain)
+                                Divider()
                             }
                         }
                     }
-                    .listStyle(.plain)
-                }
 
-                if !bluetooth.discoveredServices.isEmpty {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Wykryte usługi BLE")
-                            .font(.headline)
-                        ForEach(bluetooth.discoveredServices, id: \.self) { service in
-                            Text(service)
-                                .font(.caption.monospaced())
-                                .textSelection(.enabled)
+                    if !bluetooth.discoveredServices.isEmpty {
+                        GroupBox("Usługi Bluetooth LE") {
+                            VStack(alignment: .leading, spacing: 7) {
+                                ForEach(bluetooth.discoveredServices, id: \.self) { service in
+                                    Text(service)
+                                        .font(.caption.monospaced())
+                                        .textSelection(.enabled)
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
 
-                Spacer(minLength: 4)
-                Text("Projekt eksperymentalny. Zgodność z Galaxy Fit3 nie jest jeszcze potwierdzona.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
+                    if !bluetooth.discoveredCharacteristics.isEmpty {
+                        GroupBox("Charakterystyki i dostępne funkcje") {
+                            VStack(alignment: .leading, spacing: 8) {
+                                ForEach(Array(bluetooth.discoveredCharacteristics.enumerated()), id: \.offset) { _, item in
+                                    Text(item)
+                                        .font(.caption)
+                                        .textSelection(.enabled)
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+
+                    if !bluetooth.characteristicValues.isEmpty {
+                        GroupBox("Odczytane surowe dane") {
+                            VStack(alignment: .leading, spacing: 8) {
+                                ForEach(bluetooth.characteristicValues.keys.sorted(), id: \.self) { key in
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(key)
+                                            .font(.caption.bold())
+                                        Text(bluetooth.characteristicValues[key] ?? "—")
+                                            .font(.caption.monospaced())
+                                            .textSelection(.enabled)
+                                    }
+                                    Divider()
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+
+                    Text("To etap diagnostyczny BLE. Surowe dane nie są jeszcze krokami, tętnem ani snem. Protokół Galaxy Fit3 wymaga dalszego rozpoznania i testów na opasce.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                .padding()
             }
-            .padding()
             .navigationTitle("Połączenie")
             .navigationBarTitleDisplayMode(.inline)
         }
