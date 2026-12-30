@@ -43,7 +43,7 @@ struct ContentView: View {
                             VStack(alignment: .leading, spacing: 8) {
                                 Label(name, systemImage: "watch.analog")
                                 if let level = bluetooth.batteryLevel {
-                                    Label("Bateria: \\(level)%", systemImage: level <= 20 ? "battery.25percent" : "battery.100percent")
+                                    Label("Bateria: \(level)%", systemImage: level <= 20 ? "battery.25percent" : "battery.100percent")
                                 } else {
                                     Text("Poziom baterii nie został udostępniony przez urządzenie.")
                                         .font(.caption).foregroundStyle(.secondary)
@@ -75,7 +75,7 @@ struct ContentView: View {
                                         VStack(alignment: .leading, spacing: 3) {
                                             Text(device.name ?? "Nieznane urządzenie")
                                                 .foregroundStyle(.primary)
-                                            Text("\\(bluetooth.advertisedNames[device.identifier] ?? device.identifier.uuidString) · RSSI: \\(bluetooth.deviceRSSI[device.identifier].map(String.init) ?? "—") dBm")
+                                            Text("\(bluetooth.advertisedNames[device.identifier] ?? device.identifier.uuidString) · RSSI: \(bluetooth.deviceRSSI[device.identifier].map(String.init) ?? "—") dBm")
                                                 .font(.caption2)
                                                 .foregroundStyle(.secondary)
                                         }
