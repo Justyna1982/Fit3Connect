@@ -38,7 +38,18 @@ struct ContentView: View {
                         .accessibilityLabel("Zatrzymaj wyszukiwanie")
                     }
 
-                    if bluetooth.connectedDeviceName != nil {
+                    if let name = bluetooth.connectedDeviceName {
+                        GroupBox("Opaska połączona") {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Label(name, systemImage: "watch.analog")
+                                if let level = bluetooth.batteryLevel {
+                                    Label("Bateria: \\(level)%", systemImage: level <= 20 ? "battery.25percent" : "battery.100percent")
+                                } else {
+                                    Text("Poziom baterii nie został udostępniony przez urządzenie.")
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                            }.frame(maxWidth: .infinity, alignment: .leading)
+                        }
                         Button(role: .destructive) {
                             bluetooth.disconnect()
                         } label: {
@@ -64,7 +75,7 @@ struct ContentView: View {
                                         VStack(alignment: .leading, spacing: 3) {
                                             Text(device.name ?? "Nieznane urządzenie")
                                                 .foregroundStyle(.primary)
-                                            Text(device.identifier.uuidString)
+                                            Text("\\(bluetooth.advertisedNames[device.identifier] ?? device.identifier.uuidString) · RSSI: \\(bluetooth.deviceRSSI[device.identifier].map(String.init) ?? "—") dBm")
                                                 .font(.caption2)
                                                 .foregroundStyle(.secondary)
                                         }
