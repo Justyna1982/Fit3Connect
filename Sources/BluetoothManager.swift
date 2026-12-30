@@ -173,8 +173,25 @@ extension BluetoothManager: CBPeripheralDelegate {
                 if characteristic.properties.contains(.read) {
                     peripheral.readValue(for: characteristic)
                 }
+                if characteristic.properties.contains(.notify) || characteristic.properties.contains(.indicate) {
+                    peripheral.setNotifyValue(true, for: characteristic)
+                }
             }
             self.status = "Usługi BLE: \(self.discoveredServices.count), wykryte charakterystyki: \(self.discoveredCharacteristics.count)."
+        }
+    }
+
+    nonisolated func peripheral(_ peripheral: CBPeripheral,
+                                didUpdateNotificationStateFor characteristic: CBCharacteristic,
+                                error: Error?) {
+        Task { @MainActor in
+            let key = characteristic.uuid.uuidString
+            if let error {
+                self.characteristicValues[key] = "Nie udało się włączyć powiadomień: \(error.localizedDescription)"
+            } else {
+                let state = characteristic.isNotifying ? "Powiadomienia BLE aktywne" : "Powiadomienia BLE nieaktywne"
+                self.characteristicValues[key] = state
+            }
         }
     }
 
