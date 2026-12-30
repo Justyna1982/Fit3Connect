@@ -25,18 +25,31 @@ struct ContentView: View {
                 }
                 .buttonStyle(.borderedProminent)
 
+                Button("Zatrzymaj wyszukiwanie") {
+                    bluetooth.stopScan()
+                }
+                .buttonStyle(.bordered)
+
                 if bluetooth.devices.isEmpty {
-                    ContentUnavailableView(
-                        "Brak urządzeń",
-                        systemImage: "antenna.radiowaves.left.and.right",
-                        description: Text("Włącz Bluetooth i zbliż opaskę do iPhone’a.")
-                    )
+                    VStack(spacing: 10) {
+                        Image(systemName: "antenna.radiowaves.left.and.right")
+                            .font(.title)
+                            .foregroundStyle(.secondary)
+                        Text("Brak wykrytych urządzeń")
+                            .font(.headline)
+                        Text("Włącz Bluetooth i zbliż opaskę do iPhone’a.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding()
                 } else {
                     List(bluetooth.devices, id: \.identifier) { device in
                         Button {
                             bluetooth.connect(to: device)
                         } label: {
-                            VStack(alignment: .leading) {
+                            VStack(alignment: .leading, spacing: 4) {
                                 Text(device.name ?? "Nieznane urządzenie")
                                     .foregroundStyle(.primary)
                                 Text(device.identifier.uuidString)
@@ -48,7 +61,20 @@ struct ContentView: View {
                     .listStyle(.plain)
                 }
 
-                Spacer()
+                if !bluetooth.discoveredServices.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Wykryte usługi BLE")
+                            .font(.headline)
+                        ForEach(bluetooth.discoveredServices, id: \.self) { service in
+                            Text(service)
+                                .font(.caption.monospaced())
+                                .textSelection(.enabled)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+
+                Spacer(minLength: 4)
                 Text("Projekt eksperymentalny. Zgodność z Galaxy Fit3 nie jest jeszcze potwierdzona.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
