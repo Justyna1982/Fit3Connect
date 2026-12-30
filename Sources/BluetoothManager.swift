@@ -7,8 +7,12 @@ final class BluetoothManager: NSObject, ObservableObject {
     @Published private(set) var status = "Przygotowanie Bluetooth…"
     @Published private(set) var devices: [CBPeripheral] = []
     @Published private(set) var discoveredServices: [String] = []
+    @Published private(set) var discoveredCharacteristics: [String] = []
+    @Published private(set) var characteristicValues: [String: String] = [:]
+    @Published private(set) var connectedDeviceName: String?
 
     private var central: CBCentralManager!
+    private weak var connectedPeripheral: CBPeripheral?
 
     override init() {
         super.init()
@@ -22,6 +26,8 @@ final class BluetoothManager: NSObject, ObservableObject {
         }
         devices.removeAll()
         discoveredServices.removeAll()
+        discoveredCharacteristics.removeAll()
+        characteristicValues.removeAll()
         status = "Wyszukiwanie urządzeń BLE…"
         central.scanForPeripherals(withServices: nil,
                                    options: [CBCentralManagerScanOptionAllowDuplicatesKey: false])
@@ -29,17 +35,39 @@ final class BluetoothManager: NSObject, ObservableObject {
 
     func stopScan() {
         central.stopScan()
-        status = "Wyszukiwanie zatrzymane."
+        if connectedPeripheral == nil {
+            status = "Wyszukiwanie zatrzymane."
+        }
     }
 
     func connect(to peripheral: CBPeripheral) {
         status = "Łączenie z \(peripheral.name ?? "urządzeniem")…"
         central.stopScan()
+        if let old = connectedPeripheral, old != peripheral {
+            central.cancelPeripheralConnection(old)
+        }
+        connectedPeripheral = peripheral
         central.connect(peripheral, options: nil)
     }
 
-    func disconnect(from peripheral: CBPeripheral) {
+    func disconnect() {
+        guard let peripheral = connectedPeripheral else { return }
         central.cancelPeripheralConnection(peripheral)
+    }
+
+    private func propertyNames(_ properties: CBCharacteristicProperties) -> String {
+        var names: [String] = []
+        if properties.contains(.read) { names.append("odczyt") }
+        if properties.contains(.write) { names.append("zapis") }
+        if properties.contains(.writeWithoutResponse) { names.append("zapis bez potwierdzenia") }
+        if properties.contains(.notify) { names.append("powiadomienia") }
+        if properties.contains(.indicate) { names.append("wskazania") }
+        if properties.contains(.broadcast) { names.append("rozgłaszanie") }
+        return names.isEmpty ? "brak opisanych właściwości" : names.joined(separator: ", ")
+    }
+
+    private func hex(_ data: Data) -> String {
+        data.map { String(format: "%02X", $0) }.joined(separator: " ")
     }
 }
 
@@ -79,6 +107,8 @@ extension BluetoothManager: CBCentralManagerDelegate {
     nonisolated func centralManager(_ central: CBCentralManager,
                                     didConnect peripheral: CBPeripheral) {
         Task { @MainActor in
+            self.connectedPeripheral = peripheral
+            self.connectedDeviceName = peripheral.name ?? "Galaxy Fit3 / urządzenie BLE"
             self.status = "Połączono z \(peripheral.name ?? "urządzeniem"). Odczyt usług BLE…"
             peripheral.delegate = self
             peripheral.discoverServices(nil)
@@ -89,6 +119,8 @@ extension BluetoothManager: CBCentralManagerDelegate {
                                     didFailToConnect peripheral: CBPeripheral,
                                     error: Error?) {
         Task { @MainActor in
+            self.connectedPeripheral = nil
+            self.connectedDeviceName = nil
             self.status = "Nie udało się połączyć: \(error?.localizedDescription ?? "brak szczegółów")."
         }
     }
@@ -97,6 +129,8 @@ extension BluetoothManager: CBCentralManagerDelegate {
                                     didDisconnectPeripheral peripheral: CBPeripheral,
                                     error: Error?) {
         Task { @MainActor in
+            self.connectedPeripheral = nil
+            self.connectedDeviceName = nil
             if let error {
                 self.status = "Rozłączono: \(error.localizedDescription)"
             } else {
@@ -133,8 +167,29 @@ extension BluetoothManager: CBPeripheralDelegate {
                 self.status = "Błąd odczytu charakterystyk: \(error.localizedDescription)"
                 return
             }
-            let count = service.characteristics?.count ?? 0
-            self.status = "Usługi BLE: \(self.discoveredServices.count), charakterystyki w ostatniej usłudze: \(count)."
+            for characteristic in service.characteristics ?? [] {
+                let key = "\(service.uuid.uuidString) / \(characteristic.uuid.uuidString)"
+                self.discoveredCharacteristics.append("\(key) — \(self.propertyNames(characteristic.properties))")
+                if characteristic.properties.contains(.read) {
+                    peripheral.readValue(for: characteristic)
+                }
+            }
+            self.status = "Usługi BLE: \(self.discoveredServices.count), wykryte charakterystyki: \(self.discoveredCharacteristics.count)."
+        }
+    }
+
+    nonisolated func peripheral(_ peripheral: CBPeripheral,
+                                didUpdateValueFor characteristic: CBCharacteristic,
+                                error: Error?) {
+        Task { @MainActor in
+            let key = characteristic.uuid.uuidString
+            if let error {
+                self.characteristicValues[key] = "Błąd odczytu: \(error.localizedDescription)"
+            } else if let data = characteristic.value {
+                self.characteristicValues[key] = self.hex(data)
+            } else {
+                self.characteristicValues[key] = "Brak danych"
+            }
         }
     }
 }
