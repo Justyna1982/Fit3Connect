@@ -36,7 +36,7 @@ final class BluetoothManager: NSObject, ObservableObject {
         batteryLevel = nil
         status = "Wyszukiwanie urządzeń BLE…"
         central.scanForPeripherals(withServices: nil,
-                                   options: [CBCentralManagerScanOptionAllowDuplicatesKey: false])
+                                   options: [CBCentralManagerScanOptionAllowDuplicatesKey: true])
     }
 
     func stopScan() {
@@ -53,6 +53,10 @@ final class BluetoothManager: NSObject, ObservableObject {
             central.cancelPeripheralConnection(old)
         }
         connectedPeripheral = peripheral
+        discoveredServices.removeAll()
+        discoveredCharacteristics.removeAll()
+        characteristicValues.removeAll()
+        batteryLevel = nil
         central.connect(peripheral, options: nil)
     }
 
@@ -74,6 +78,11 @@ final class BluetoothManager: NSObject, ObservableObject {
 
     private func hex(_ data: Data) -> String {
         data.map { String(format: "%02X", $0) }.joined(separator: " ")
+    }
+
+    private func characteristicKey(_ characteristic: CBCharacteristic) -> String {
+        let serviceID = characteristic.service?.uuid.uuidString ?? "Nieznana usługa"
+        return "\(serviceID) / \(characteristic.uuid.uuidString)"
     }
 }
 
@@ -196,7 +205,7 @@ extension BluetoothManager: CBPeripheralDelegate {
                                 didUpdateNotificationStateFor characteristic: CBCharacteristic,
                                 error: Error?) {
         Task { @MainActor in
-            let key = characteristic.uuid.uuidString
+            let key = self.characteristicKey(characteristic)
             if let error {
                 self.characteristicValues[key] = "Nie udało się włączyć powiadomień: \(error.localizedDescription)"
             } else {
