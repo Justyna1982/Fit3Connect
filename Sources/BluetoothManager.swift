@@ -11,7 +11,7 @@ final class BluetoothManager: NSObject, ObservableObject {
     @Published private(set) var discoveredServices: [String] = []
     @Published private(set) var discoveredCharacteristics: [String] = []
     @Published private(set) var characteristicValues: [String: String] = [:]
-    @Published private(set) var connectedDeviceName: String?
+    @Published private(set) var connectedDeviceName: String?\n    @Published private(set) var batteryLevel: Int?
 
     private var central: CBCentralManager!
     private weak var connectedPeripheral: CBPeripheral?
